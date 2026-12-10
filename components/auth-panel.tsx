@@ -8,11 +8,11 @@ type Mode = "login" | "signup";
 
 function friendlyError(message: string, mode: Mode) {
   const m = message.toLowerCase();
-  if (m.includes("not confirmed")) return "Confirm your email address before signing in.";
+  if (m.includes("not confirmed")) return "Email belum dikonfirmasi. Periksa kotak masuk dan folder spam, lalu klik tautan konfirmasi.";
   if (m.includes("password") && (m.includes("weak") || m.includes("at least"))) return message;
-  if (m.includes("rate limit")) return "Too many attempts. Please wait a minute and try again.";
-  if (m.includes("invalid login credentials")) return "Invalid email or password.";
-  return mode === "login" ? "Invalid email or password." : "Could not create the account. Please try again.";
+  if (m.includes("rate limit")) return "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
+  if (m.includes("invalid login credentials")) return "Email atau kata sandi salah. Jika baru mendaftar, konfirmasi email terlebih dahulu.";
+  return `Supabase: ${message}`;
 }
 
 export function AuthPanel({ initialError = null }: { initialError?: string | null }) {
@@ -29,9 +29,8 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
     setPending(true);
     setError(null);
     setNotice(null);
-    const supabase = createClient();
-
     try {
+      const supabase = createClient();
       if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) setError(friendlyError(error.message, mode));
@@ -47,7 +46,7 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
         });
         if (error) setError(friendlyError(error.message, mode));
         else if (data.session) router.replace("/");
-        else setNotice("Check your inbox to confirm your email, then sign in.");
+        else setNotice("Pendaftaran berhasil. Periksa email dan folder spam, lalu klik tautan konfirmasi sebelum masuk.");
       }
     } catch {
       setError("Could not reach the sign-in service. Check your connection and try again.");
@@ -69,7 +68,7 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
           <div>
             <h1>Roll camera on a sentence.</h1>
             <p className="notice" style={{ marginTop: 10 }}>
-              Sign in to write prompts, render takes with Runway, and keep your reel.
+              Masuk untuk membuat prompt, menghasilkan video dengan Runway, dan menyimpan proyek Anda.
             </p>
           </div>
 
@@ -87,7 +86,7 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
                   setNotice(null);
                 }}
               >
-                {m === "login" ? "Sign in" : "Create account"}
+                {m === "login" ? "Masuk" : "Daftar"}
               </button>
             ))}
           </div>
@@ -105,7 +104,7 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
               />
             </label>
             <label className="field">
-              <span className="label">Password</span>
+              <span className="label">Kata sandi</span>
               <input
                 className="input"
                 type="password"
@@ -119,7 +118,7 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
             {error && <p className="error" role="alert">{error}</p>}
             {notice && <p className="notice" role="status">{notice}</p>}
             <button className="btn btn-primary" type="submit" disabled={pending}>
-              {pending ? "Working..." : mode === "login" ? "Sign in" : "Create account"}
+              {pending ? "Memproses..." : mode === "login" ? "Masuk" : "Buat akun"}
             </button>
           </form>
         </div>
