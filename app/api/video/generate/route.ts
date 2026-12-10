@@ -3,13 +3,22 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { createTextToVideoTask, RunwayError } from "@/lib/runway";
-import { VIDEO_DURATIONS, VIDEO_MODELS, VIDEO_RATIOS } from "@/lib/video-options";
+import { VIDEO_DURATIONS, VIDEO_DURATIONS_BY_MODEL, VIDEO_MODELS, VIDEO_RATIOS } from "@/lib/video-options";
 
 const schema = z.object({
   prompt: z.string().trim().min(3).max(1000),
   model: z.enum(VIDEO_MODELS.map((m) => m.id) as [string, ...string[]]),
   ratio: z.enum(VIDEO_RATIOS.map((r) => r.id) as [string, ...string[]]),
   duration: z.number().int().refine((d) => (VIDEO_DURATIONS as readonly number[]).includes(d)),
+}).superRefine((value, ctx) => {
+  const allowed = VIDEO_DURATIONS_BY_MODEL[value.model as keyof typeof VIDEO_DURATIONS_BY_MODEL];
+  if (!allowed?.includes(value.duration)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["duration"],
+      message: "Durasi tidak didukung oleh model video yang dipilih.",
+    });
+  }
 });
 
 export async function POST(request: Request) {
