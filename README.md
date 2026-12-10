@@ -15,7 +15,7 @@ A Next.js + Supabase + Runway Dev starter for an AI video generation SaaS.
 This is a deployable **starter/MVP foundation**, not a finished commercial service. Runway model IDs, endpoint payloads, task response fields and account entitlements can change. Verify them against your current Runway Dev workspace and API reference before production. The sample UI lists Seedance 2.5, Gen-4.5, Veo 3.1 and Kling 4.0; verify availability and supported ratios/durations for your API account. The image-to-video upload flow, payment checkout, production credit ledger, admin screens, webhooks and permanent video mirroring are not implemented yet.
 
 ## Requirements
-- Node.js 20.9+
+- Node.js 22+
 - Supabase project
 - Runway Dev API key with access to a video model
 - GitHub account (recommended)
@@ -23,9 +23,10 @@ This is a deployable **starter/MVP foundation**, not a finished commercial servi
 
 ## 1. Install locally
 ```bash
-npm install
+corepack enable
+pnpm install
 cp .env.example .env.local
-npm run dev
+pnpm dev
 ```
 Open http://localhost:3000.
 
@@ -56,7 +57,7 @@ Admin UI routes are not included yet. This only marks the profile role.
 ## 5. Deploy to Vercel free subdomain
 1. Push this folder to a **private GitHub repository**.
 2. Sign in at https://vercel.com/new and import the repository.
-3. Framework preset: Next.js. Build command: `npm run build`.
+3. Framework preset: Next.js. Build command: `pnpm build`.
 4. In Vercel Project > Settings > Environment Variables, add:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
