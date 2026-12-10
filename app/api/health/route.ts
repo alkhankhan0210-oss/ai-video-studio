@@ -33,6 +33,8 @@ export async function GET(request: Request) {
         if (!organization.ok) {
           response.runwayApi = { authenticated: false, status: organization.status };
         } else {
+          const organizationData = await organization.json();
+          const hasCredits = typeof organizationData?.creditBalance === "number" && organizationData.creditBalance > 0;
           const catalogResponse = await fetch(
             "https://api.dev.runwayml.com/v1/model_catalog?endpoint=%2Fv1%2Ftext_to_video",
             { headers, cache: "no-store" }
@@ -41,6 +43,7 @@ export async function GET(request: Request) {
           if (!catalogResponse.ok) {
             response.runwayApi = {
               authenticated: true,
+              hasCredits,
               catalogChecked: false,
               catalogStatus: catalogResponse.status,
             };
@@ -52,6 +55,7 @@ export async function GET(request: Request) {
             ] as Array<{ path?: string; requestName?: string; state?: string }>;
             response.runwayApi = {
               authenticated: true,
+              hasCredits,
               catalogChecked: true,
               availableTextToVideoModels: entries
                 .filter((entry) => entry.path === "/v1/text_to_video" && entry.state === "available")
