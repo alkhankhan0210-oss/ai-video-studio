@@ -12,6 +12,14 @@ export const VIDEO_RATIOS = [
 
 export const VIDEO_DURATIONS = [5, 8, 10] as const;
 
+// Runway validates duration per model, not just against one global list.
+export const VIDEO_DURATIONS_BY_MODEL: Record<(typeof VIDEO_MODELS)[number]["id"], readonly number[]> = {
+  seedance2_5: [5, 8, 10],
+  "gen4.5": [5, 8, 10],
+  "veo3.1": [8],
+  kling_4: [5, 8, 10],
+};
+
 export type Generation = {
   id: string;
   prompt: string;
