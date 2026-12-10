@@ -24,16 +24,21 @@ export function Studio({ email, generations, schemaMissing }: Props) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const res = await fetch("/api/video/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, model, ratio, duration }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) setError(body.error ?? "Generation failed.");
-    else setPrompt("");
-    setPending(false);
-    router.refresh();
+    try {
+      const res = await fetch("/api/video/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, model, ratio, duration }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) setError(body.error ?? "Generation failed.");
+      else setPrompt("");
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function signOut() {

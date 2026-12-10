@@ -15,13 +15,13 @@ function friendlyError(message: string, mode: Mode) {
   return mode === "login" ? "Invalid email or password." : "Could not create the account. Please try again.";
 }
 
-export function AuthPanel() {
+export function AuthPanel({ initialError = null }: { initialError?: string | null }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent) {
@@ -31,24 +31,29 @@ export function AuthPanel() {
     setNotice(null);
     const supabase = createClient();
 
-    if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setError(friendlyError(error.message, mode));
-      else router.refresh();
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo:
-            process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
-        },
-      });
-      if (error) setError(friendlyError(error.message, mode));
-      else if (data.session) router.refresh();
-      else setNotice("Check your inbox to confirm your email, then sign in.");
+    try {
+      if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) setError(friendlyError(error.message, mode));
+        else router.replace("/");
+      } else {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo:
+              process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
+          },
+        });
+        if (error) setError(friendlyError(error.message, mode));
+        else if (data.session) router.replace("/");
+        else setNotice("Check your inbox to confirm your email, then sign in.");
+      }
+    } catch {
+      setError("Could not reach the sign-in service. Check your connection and try again.");
+    } finally {
+      setPending(false);
     }
-    setPending(false);
   }
 
   return (

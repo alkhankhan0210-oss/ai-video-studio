@@ -19,13 +19,18 @@ export function TakeCard({ generation: g }: { generation: Generation }) {
     if (!g.provider_task_id) return;
     setChecking(true);
     setError(null);
-    const res = await fetch(`/api/video/${encodeURIComponent(g.provider_task_id)}`);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "Status check failed.");
+    try {
+      const res = await fetch(`/api/video/${encodeURIComponent(g.provider_task_id)}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "Status check failed.");
+      }
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Try again.");
+    } finally {
+      setChecking(false);
     }
-    setChecking(false);
-    router.refresh();
   }
 
   return (

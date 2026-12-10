@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { getTask, RunwayError } from "@/lib/runway";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ taskId: string }> }) {
+  if (!isSupabaseConfigured()) return NextResponse.json({ error: NOT_CONFIGURED_MESSAGE }, { status: 503 });
   const { taskId } = await params;
   const supabase = await createClient();
   const {
