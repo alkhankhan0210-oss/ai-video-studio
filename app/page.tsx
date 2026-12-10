@@ -29,7 +29,7 @@ export default async function Home({
   // Match the column names already used by the connected Supabase project.
   const { data, error } = await supabase
     .from("generations")
-    .select("id, prompt, model, ratio:aspect_ratio, duration:duration_seconds, provider_task_id:runway_task_id, status, output_url, thumbnail_url")
+    .select("id, prompt, model, ratio:aspect_ratio, duration:duration_seconds, provider_task_id:runway_task_id, status, output_url, thumbnail_url, error")
     .eq("user_id", user.id)
     .order("id", { ascending: false })
     .limit(30);
