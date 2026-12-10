@@ -1,5 +1,14 @@
 export type ProviderStatus = "PENDING" | "THROTTLED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
 
+const PROVIDER_STATUSES: readonly ProviderStatus[] = [
+  "PENDING",
+  "THROTTLED",
+  "RUNNING",
+  "SUCCEEDED",
+  "FAILED",
+  "CANCELLED",
+];
+
 export class RunwayError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -57,8 +66,11 @@ export async function getTask(id: string): Promise<{
 }> {
   const { taskPath } = config();
   const body = await runwayFetch(`${taskPath}/${encodeURIComponent(id)}`);
+  // Runway uses the US spelling CANCELED; the app/database use CANCELLED.
+  const rawStatus = body?.status === "CANCELED" ? "CANCELLED" : body?.status;
+  const status = PROVIDER_STATUSES.includes(rawStatus) ? rawStatus : "PENDING";
   return {
-    status: body?.status ?? "PENDING",
+    status,
     outputUrl: Array.isArray(body?.output) && typeof body.output[0] === "string" ? body.output[0] : null,
     failure: typeof body?.failure === "string" ? body.failure : null,
   };
