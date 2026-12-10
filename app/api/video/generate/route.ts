@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { createTextToVideoTask, RunwayError } from "@/lib/runway";
 import { VIDEO_DURATIONS, VIDEO_MODELS, VIDEO_RATIOS } from "@/lib/video-options";
 
@@ -12,6 +13,7 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isSupabaseConfigured()) return NextResponse.json({ error: NOT_CONFIGURED_MESSAGE }, { status: 503 });
   const supabase = await createClient();
   const {
     data: { user },

@@ -37,7 +37,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .tally.live { animation: none; } }
 
-.user { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.user { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; min-width: 0; }
+.user > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .user > span { display: none; } .topbar { padding: 12px 16px; } }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
