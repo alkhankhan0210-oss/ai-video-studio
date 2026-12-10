@@ -21,15 +21,17 @@ export default async function Home({
   if (!user) {
     return (
       <AuthPanel
-        initialError={auth_error ? "That sign-in link is invalid or has expired. Sign in or request a new link." : null}
+        initialError={auth_error ? "Tautan masuk tidak valid atau kedaluwarsa. Silakan masuk atau daftar ulang." : null}
       />
     );
   }
 
+  // Match the column names already used by the connected Supabase project.
   const { data, error } = await supabase
     .from("generations")
-    .select("id, prompt, model, ratio, duration, provider_task_id, status, output_url, error, created_at")
-    .order("created_at", { ascending: false })
+    .select("id, prompt, model, ratio:aspect_ratio, duration:duration_seconds, provider_task_id:runway_task_id, status, output_url, thumbnail_url")
+    .eq("user_id", user.id)
+    .order("id", { ascending: false })
     .limit(30);
 
   return (
