@@ -14,36 +14,51 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) return NextResponse.json({ error: NOT_CONFIGURED_MESSAGE }, { status: 503 });
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to generate videos." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Silakan masuk sebelum membuat video." }, { status: 401 });
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Invalid generation settings." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Pengaturan video tidak valid." }, { status: 400 });
   const { prompt, model, ratio, duration } = parsed.data;
 
   const { data: row, error: insertError } = await supabase
     .from("generations")
-    .insert({ user_id: user.id, prompt, model, ratio, duration, status: "PENDING" })
+    .insert({
+      user_id: user.id,
+      prompt,
+      model,
+      aspect_ratio: ratio,
+      duration_seconds: duration,
+      status: "PENDING",
+    })
     .select("id")
     .single();
+
   if (insertError || !row) {
     console.error("[generate] insert failed", insertError);
     return NextResponse.json(
-      { error: "Could not save the generation. Has supabase/schema.sql been applied?" },
+      { error: "Gagal menyimpan permintaan. Pastikan tabel generations memiliki kolom user_id, prompt, model, aspect_ratio, duration_seconds, status." },
       { status: 500 }
     );
   }
 
   try {
     const task = await createTextToVideoTask({ model, promptText: prompt, ratio, duration });
-    await supabase.from("generations").update({ provider_task_id: task.id }).eq("id", row.id).eq("user_id", user.id);
+    const { error: updateError } = await supabase
+      .from("generations")
+      .update({ runway_task_id: task.id })
+      .eq("id", row.id)
+      .eq("user_id", user.id);
+
+    if (updateError) throw new Error("Video terkirim, tetapi ID tugas gagal disimpan: " + updateError.message);
     return NextResponse.json({ id: row.id, taskId: task.id });
   } catch (err) {
-    const message = err instanceof RunwayError ? err.message : "Video provider request failed.";
-    await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
+    const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
+    await supabase.from("generations").update({ status: "FAILED" }).eq("id", row.id).eq("user_id", user.id);
     return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
   }
 }
