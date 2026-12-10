@@ -5,6 +5,7 @@ import { getTask, RunwayError } from "@/lib/runway";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ taskId: string }> }) {
   if (!isSupabaseConfigured()) return NextResponse.json({ error: NOT_CONFIGURED_MESSAGE }, { status: 503 });
+
   const { taskId } = await params;
   const supabase = await createClient();
   const {
@@ -12,21 +13,28 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tas
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data: row } = await supabase
+  const { data: row, error: lookupError } = await supabase
     .from("generations")
     .select("id")
-    .eq("provider_task_id", taskId)
+    .eq("runway_task_id", taskId)
     .eq("user_id", user.id)
     .maybeSingle();
+
+  if (lookupError) return NextResponse.json({ error: "Gagal membaca data tugas video." }, { status: 500 });
   if (!row) return NextResponse.json({ error: "Generation not found." }, { status: 404 });
 
   try {
     const task = await getTask(taskId);
-    await supabase
+    const { error: updateError } = await supabase
       .from("generations")
-      .update({ status: task.status, output_url: task.outputUrl, error: task.failure })
+      .update({
+        status: task.status,
+        output_url: task.outputUrl,
+      })
       .eq("id", row.id)
       .eq("user_id", user.id);
+
+    if (updateError) console.error("[video-status] database update failed", updateError);
     return NextResponse.json(task);
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : "Could not reach the video provider.";
