@@ -37,9 +37,11 @@ do $$
 begin
   if exists (select 1 from information_schema.columns where table_schema='public' and table_name='generations' and column_name='ratio') then
     execute 'update public.generations set aspect_ratio = coalesce(aspect_ratio, ratio) where aspect_ratio is null';
+    execute 'alter table public.generations alter column ratio drop not null';
   end if;
   if exists (select 1 from information_schema.columns where table_schema='public' and table_name='generations' and column_name='duration') then
     execute 'update public.generations set duration_seconds = coalesce(duration_seconds, duration) where duration_seconds is null';
+    execute 'alter table public.generations alter column duration drop not null';
   end if;
   if exists (select 1 from information_schema.columns where table_schema='public' and table_name='generations' and column_name='provider_task_id') then
     execute 'update public.generations set runway_task_id = coalesce(runway_task_id, provider_task_id) where runway_task_id is null';
