@@ -22,6 +22,6 @@ export type Generation = {
   provider_task_id: string | null;
   status: string;
   output_url: string | null;
-  error: string | null;
-  created_at: string;
+  thumbnail_url?: string | null;
+  error?: string | null;
 };
