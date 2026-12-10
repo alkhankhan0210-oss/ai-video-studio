@@ -30,6 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tas
       .update({
         status: task.status,
         output_url: task.outputUrl,
+        error: task.failure,
       })
       .eq("id", row.id)
       .eq("user_id", user.id);
