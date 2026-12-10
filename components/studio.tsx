@@ -14,7 +14,7 @@ export function Studio({ email, generations, schemaMissing }: Props) {
   const [prompt, setPrompt] = useState("");
   const [model, setModel] = useState<string>(VIDEO_MODELS[1].id);
   const [ratio, setRatio] = useState<string>(VIDEO_RATIOS[0].id);
-  const [duration, setDuration] = useState<number>(VIDEO_DURATIONS[0]);
+  const [duration, setDuration] = useState<number>(5);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
