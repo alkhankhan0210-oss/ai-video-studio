@@ -1,9 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getSupabasePublicKey, isSupabaseConfigured } from "@/lib/supabase/config";
 
 export async function updateSession(request: NextRequest) {
-  // Supabase falls back to the Site URL root when the requested redirect isn't allowlisted.
   const code = request.nextUrl.searchParams.get("code");
   if (request.nextUrl.pathname === "/" && code) {
     const url = request.nextUrl.clone();
@@ -17,7 +16,7 @@ export async function updateSession(request: NextRequest) {
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    getSupabasePublicKey()!,
     {
       cookieOptions: { secure: process.env.NODE_ENV === "production" },
       cookies: {
@@ -35,8 +34,6 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // Must run immediately after client creation so the session cookie stays in sync.
   await supabase.auth.getUser();
-
   return supabaseResponse;
 }
