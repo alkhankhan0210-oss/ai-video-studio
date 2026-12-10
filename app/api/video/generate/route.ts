@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ id: row.id, taskId: task.id });
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
-    await supabase.from("generations").update({ status: "FAILED" }).eq("id", row.id).eq("user_id", user.id);
+    await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
     return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
   }
 }
