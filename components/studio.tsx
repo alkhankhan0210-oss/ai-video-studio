@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Clapperboard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { VIDEO_DURATIONS, VIDEO_MODELS, VIDEO_RATIOS, type Generation } from "@/lib/video-options";
+import { VIDEO_DURATIONS, VIDEO_DURATIONS_BY_MODEL, VIDEO_MODELS, VIDEO_RATIOS, type Generation } from "@/lib/video-options";
 import { TakeCard } from "@/components/take-card";
 
 type Props = { email: string; generations: Generation[]; schemaMissing: boolean };
@@ -19,6 +19,7 @@ export function Studio({ email, generations, schemaMissing }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const rendering = generations.some((g) => ["PENDING", "RUNNING", "THROTTLED"].includes(g.status));
+  const allowedDurations = VIDEO_DURATIONS_BY_MODEL[model as keyof typeof VIDEO_DURATIONS_BY_MODEL] ?? VIDEO_DURATIONS;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -89,7 +90,11 @@ export function Studio({ email, generations, schemaMissing }: Props) {
               <span className="label" id="model-label">Model</span>
               <div className="chips" role="group" aria-labelledby="model-label">
                 {VIDEO_MODELS.map((m) => (
-                  <button key={m.id} type="button" className="chip" aria-pressed={model === m.id} onClick={() => setModel(m.id)}>
+                  <button key={m.id} type="button" className="chip" aria-pressed={model === m.id} onClick={() => {
+                    setModel(m.id);
+                    const nextAllowed = VIDEO_DURATIONS_BY_MODEL[m.id];
+                    if (!nextAllowed.includes(duration)) setDuration(nextAllowed[0]);
+                  }}>
                     {m.label}
                   </button>
                 ))}
@@ -110,7 +115,7 @@ export function Studio({ email, generations, schemaMissing }: Props) {
               <div className="field">
                 <span className="label" id="duration-label">Duration</span>
                 <div className="chips" role="group" aria-labelledby="duration-label">
-                  {VIDEO_DURATIONS.map((d) => (
+                  {allowedDurations.map((d) => (
                     <button key={d} type="button" className="chip" aria-pressed={duration === d} onClick={() => setDuration(d)}>
                       {d}s
                     </button>
