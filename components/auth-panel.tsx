@@ -6,13 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup";
 
-function friendlyError(message: string, mode: Mode) {
+function friendlyError(message: string) {
   const m = message.toLowerCase();
-  if (m.includes("not confirmed")) return "Email belum dikonfirmasi. Periksa kotak masuk dan folder spam, lalu klik tautan konfirmasi.";
+  if (m.includes("not confirmed")) return "Email belum dikonfirmasi. Periksa kotak masuk dan folder spam, atau kirim ulang email konfirmasi.";
   if (m.includes("password") && (m.includes("weak") || m.includes("at least"))) return message;
   if (m.includes("rate limit")) return "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
   if (m.includes("invalid login credentials")) return "Email atau kata sandi salah. Jika baru mendaftar, konfirmasi email terlebih dahulu.";
-  return `Supabase: ${message}`;
+  if (m.includes("email address not authorized")) return "Supabase belum diatur untuk mengirim email ke alamat ini. Admin perlu mengaktifkan SMTP khusus di Supabase.";
+  return message;
 }
 
 export function AuthPanel({ initialError = null }: { initialError?: string | null }) {
@@ -21,35 +22,64 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
+  const [canResend, setCanResend] = useState(false);
+
+  const emailRedirectTo = () => `${window.location.origin}/auth/callback`;
+
+  async function resendConfirmation() {
+    if (!email.trim()) {
+      setError("Masukkan alamat email terlebih dahulu.");
+      return;
+    }
+    setResending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: emailRedirectTo() },
+      });
+      if (error) setError(friendlyError(error.message));
+      else setNotice("Permintaan kirim ulang berhasil diproses. Periksa kotak masuk, folder Spam, dan Promotions.");
+    } catch {
+      setError("Tidak dapat menghubungi layanan email. Coba lagi beberapa saat.");
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setPending(true);
     setError(null);
     setNotice(null);
+    setCanResend(false);
     try {
       const supabase = createClient();
       if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) setError(friendlyError(error.message, mode));
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) setError(friendlyError(error.message));
         else router.replace("/");
       } else {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
-          options: {
-            emailRedirectTo:
-              process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
-          },
+          options: { emailRedirectTo: emailRedirectTo() },
         });
-        if (error) setError(friendlyError(error.message, mode));
+        if (error) setError(friendlyError(error.message));
         else if (data.session) router.replace("/");
-        else setNotice("Pendaftaran berhasil. Periksa email dan folder spam, lalu klik tautan konfirmasi sebelum masuk.");
+        else {
+          setCanResend(true);
+          setNotice("Permintaan pendaftaran diterima. Jika email belum masuk, gunakan tombol Kirim Ulang Email Konfirmasi. Periksa juga folder Spam.");
+        }
       }
     } catch {
-      setError("Could not reach the sign-in service. Check your connection and try again.");
+      setError("Tidak dapat menghubungi layanan pendaftaran. Periksa koneksi lalu coba lagi.");
     } finally {
       setPending(false);
     }
@@ -84,6 +114,7 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
                   setMode(m);
                   setError(null);
                   setNotice(null);
+                  setCanResend(false);
                 }}
               >
                 {m === "login" ? "Masuk" : "Daftar"}
@@ -109,18 +140,29 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
                 className="input"
                 type="password"
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
-                minLength={6}
+                minLength={mode === "signup" ? 12 : 6}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              {mode === "signup" && <span className="notice">Minimal 12 karakter sesuai kebijakan keamanan proyek.</span>}
             </label>
             {error && <p className="error" role="alert">{error}</p>}
             {notice && <p className="notice" role="status">{notice}</p>}
-            <button className="btn btn-primary" type="submit" disabled={pending}>
+            <button className="btn btn-primary" type="submit" disabled={pending || resending}>
               {pending ? "Memproses..." : mode === "login" ? "Masuk" : "Buat akun"}
             </button>
+            {mode === "signup" && canResend && (
+              <button className="btn" type="button" onClick={resendConfirmation} disabled={pending || resending}>
+                {resending ? "Mengirim..." : "Kirim Ulang Email Konfirmasi"}
+              </button>
+            )}
           </form>
+          {mode === "login" && (
+            <button className="btn" type="button" onClick={resendConfirmation} disabled={pending || resending}>
+              {resending ? "Mengirim..." : "Kirim Ulang Email Konfirmasi"}
+            </button>
+          )}
         </div>
       </main>
     </div>
