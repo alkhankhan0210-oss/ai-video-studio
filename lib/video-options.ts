@@ -10,14 +10,14 @@ export const VIDEO_RATIOS = [
   { id: "720:1280", label: "9:16" },
 ] as const;
 
-export const VIDEO_DURATIONS = [5, 8, 10] as const;
+// Union of supported duration choices. The API validates the selected model's exact range.
+export const VIDEO_DURATIONS = [2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30] as const;
 
-// Runway validates duration per model, not just against one global list.
 export const VIDEO_DURATIONS_BY_MODEL: Record<(typeof VIDEO_MODELS)[number]["id"], readonly number[]> = {
-  seedance2_5: [5, 8, 10],
-  "gen4.5": [5, 8, 10],
-  "veo3.1": [8],
-  kling_4: [5, 8, 10],
+  seedance2_5: [4, 5, 6, 8, 10, 15, 20, 25, 30],
+  "gen4.5": [2, 3, 4, 5, 6, 8, 10],
+  "veo3.1": [4, 6, 8],
+  kling_4: [3, 4, 5, 6, 8, 10, 15, 20, 25, 30],
 };
 
 export type Generation = {
