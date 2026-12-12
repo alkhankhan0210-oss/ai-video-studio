@@ -13,10 +13,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
 
-  const origin = new URL(request.url).origin;
-  if (!["https://ai.videostudio.com", "https://ai-video-studio-virid-six.vercel.app"].includes(origin) && process.env.NODE_ENV === "production") {
-    return NextResponse.json({ error: "Domain pembayaran tidak diizinkan." }, { status: 400 });
-  }
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "https://ai.videostudio.com";
 
   const referenceId = `AVS-PRO-${crypto.randomUUID()}`;
   const { data: order, error: insertError } = await supabase
