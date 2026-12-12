@@ -55,6 +55,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: consumed, error: creditError } = await supabase.rpc("consume_video_credit", {
+    p_reference_id: row.id,
+  });
+  if (creditError || consumed !== true) {
+    await supabase.from("generations").delete().eq("id", row.id).eq("user_id", user.id);
+    return NextResponse.json(
+      { error: "Token gratis Anda habis. Upgrade ke Pro untuk mendapatkan 50 token tambahan." },
+      { status: 402 }
+    );
+  }
+
   try {
     const task = await createTextToVideoTask({ model, promptText: prompt, ratio, duration });
     const { error: updateError } = await supabase
@@ -68,6 +79,8 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
     await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
+    const { error: refundError } = await supabase.rpc("refund_video_credit", { p_reference_id: row.id });
+    if (refundError) console.error("[generate] credit refund failed", refundError);
     return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
   }
 }
