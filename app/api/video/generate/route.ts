@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { createTextToVideoTask, RunwayError } from "@/lib/runway";
 import { VIDEO_DURATIONS, VIDEO_DURATIONS_BY_MODEL, VIDEO_MODELS, VIDEO_RATIOS } from "@/lib/video-options";
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
   if (insertError || !row) {
     console.error("[generate] insert failed", insertError);
     return NextResponse.json(
-      { error: "Gagal menyimpan permintaan. Pastikan tabel generations memiliki kolom user_id, prompt, model, aspect_ratio, duration_seconds, status." },
+      { error: "Gagal menyimpan permintaan video. Silakan coba lagi." },
       { status: 500 }
     );
   }
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
   if (creditError || consumed !== true) {
     await supabase.from("generations").delete().eq("id", row.id).eq("user_id", user.id);
     return NextResponse.json(
-      { error: "Token gratis Anda habis. Upgrade ke Pro untuk mendapatkan 50 token tambahan." },
+      { error: "Token gratis Anda habis. Upgrade ke Pro untuk memperoleh 50 token tambahan." },
       { status: 402 }
     );
   }
@@ -79,8 +80,17 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
     await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
-    const { error: refundError } = await supabase.rpc("refund_video_credit", { p_reference_id: row.id });
-    if (refundError) console.error("[generate] credit refund failed", refundError);
+
+    // Refunds run with the service role and the database verifies that this
+    // user's generation is FAILED. Authenticated clients cannot call refunds.
+    const admin = createAdminClient();
+    const { data: refunded, error: refundError } = await admin.rpc("refund_video_credit", {
+      p_reference_id: row.id,
+      p_user_id: user.id,
+    });
+    if (refundError || refunded !== true) {
+      console.error("[generate] credit refund failed", refundError);
+    }
     return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
   }
 }

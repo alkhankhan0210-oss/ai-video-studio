@@ -1,109 +1,61 @@
-# AI VIDEO STUDIO — Premium Starter
+# AI VIDEO STUDIO — Free + Pro
 
-A Next.js + Supabase + Runway Dev starter for an AI video generation SaaS.
+A Next.js + Supabase + Runway starter for an AI video-generation SaaS with a free entry tier and an optional paid Pro upgrade.
 
-## Included
-- Premium dark studio dashboard (responsive)
-- Supabase email/password signup and login
-- Server-side authenticated generation API
-- Runway text-to-video task creation adapter
-- Task status endpoint
-- Supabase Postgres schema with RLS
-- Vercel deployment configuration guide
+## Plans
+- **Free:** 3 one-time starter credits, access to the basic text-to-video flow, and a personal generation history.
+- **Pro:** Rp49.000 per 30 days, with 50 additional generation credits after a verified Xendit payment. Users can renew Pro.
+- **Credit rule:** one accepted video-generation request consumes one credit. A failed provider request is refunded by a server-only database function.
+- **No fake free rendering:** the Free plan is free to the end user, but video generation still consumes provider/GPU resources. The operator must fund Runway or deploy an open-source model on GPU infrastructure.
 
-## Important status
-This is a deployable **starter/MVP foundation**, not a finished commercial service. Runway model IDs, endpoint payloads, task response fields and account entitlements can change. Verify them against your current Runway Dev workspace and API reference before production. The sample UI lists Seedance 2.5, Gen-4.5, Veo 3.1 and Kling 4.0; verify availability and supported ratios/durations for your API account. The image-to-video upload flow, payment checkout, production credit ledger, admin screens, webhooks and permanent video mirroring are not implemented yet.
+## Included foundation
+- Responsive Next.js studio dashboard
+- Supabase email/password authentication and Postgres RLS
+- Runway text-to-video task creation and task-status polling
+- User credit ledger and one-time free credits
+- Xendit invoice checkout and verified webhook fulfillment
+- Pro subscription expiry and credit top-up
+- Vercel deployment workflow
 
-## Requirements
-- Node.js 22+
-- Supabase project
-- Runway Dev API key with access to a video model
-- GitHub account (recommended)
-- Vercel account
+## Current product scope
+This remains an MVP foundation, not a full Kling-equivalent product. Image-to-video, permanent media storage, character reference management, storyboard generation, multi-scene orchestration, timeline editing, audio generation, admin operations, abuse controls and production monitoring still need implementation and testing.
 
-## 1. Install locally
-```bash
-corepack enable
-pnpm install
-cp .env.example .env.local
-pnpm dev
-```
-Open http://localhost:3000.
+## Required environment variables
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `RUNWAY_API_KEY`
+- `XENDIT_SECRET_KEY` — required to create checkout invoices
+- `XENDIT_CALLBACK_TOKEN` — required to verify payment callbacks
+- `NEXT_PUBLIC_APP_URL` — canonical deployed URL used for payment redirects (falls back to the request origin)
 
-## 2. Configure Supabase
-1. Create a project at https://supabase.com/dashboard.
-2. Open SQL Editor and run `supabase/schema.sql`.
-3. Copy Project URL and Publishable key from Project Settings / Connect.
-4. Add them to `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-5. In Authentication > URL Configuration, set Site URL to `http://localhost:3000` for local testing. Add your deployed `https://YOUR-PROJECT.vercel.app` URL after deployment.
-6. If email confirmation is enabled, confirm the signup email before logging in.
+Never expose server secrets with a `NEXT_PUBLIC_` prefix. Set secrets in Vercel Project Settings → Environment Variables.
 
-## 3. Configure Runway
-1. Create/sign in to your Runway Dev account and create an API key.
-2. Put it in `RUNWAY_API_KEY` in `.env.local`. Never use a `NEXT_PUBLIC_` prefix for secrets.
-3. The adapter targets `POST /v1/text_to_video` with `model`, `promptText`, `ratio` and `duration`, then polls `GET /v1/tasks/{id}`. Verify current model IDs and model-specific input constraints in https://docs.dev.runwayml.com/api/ and https://docs.dev.runwayml.com/guides/models/.
-4. If your account/API version differs, update `lib/runway.ts` and `.env.local` (`RUNWAY_TEXT_TO_VIDEO_PATH`, `RUNWAY_TASK_PATH`, `RUNWAY_API_VERSION`) to match the official API reference for your account.
-5. The starter uses a provider adapter so model changes can be isolated in one file.
+## Supabase setup
+1. Apply `supabase/schema.sql` for a fresh database.
+2. Apply migrations in `supabase/migrations` in chronological order.
+3. Configure Supabase Auth Site URL and redirect URLs for the deployed site.
+4. Configure email delivery (SMTP) before opening public signups.
 
-## 4. Make yourself admin
-After signing up once, run in Supabase SQL Editor:
-```sql
-update public.profiles
-set role = 'admin'
-where email = 'YOUR_LOGIN_EMAIL';
-```
-Admin UI routes are not included yet. This only marks the profile role.
+## Runway setup
+Configure a valid Runway API key and confirm the selected model IDs, endpoint payload and account credits against the current Runway API documentation. The Free plan does not make provider usage free for the operator.
 
-## 5. Deploy to Vercel free subdomain
-1. Push this folder to a **private GitHub repository**.
-2. Sign in at https://vercel.com/new and import the repository.
-3. Framework preset: Next.js. Build command: `pnpm build`.
-4. In Vercel Project > Settings > Environment Variables, add:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `RUNWAY_API_KEY`
-   - `RUNWAY_API_BASE_URL` (optional; default is set)
-   - `RUNWAY_API_VERSION` (optional)
-   - `RUNWAY_TEXT_TO_VIDEO_PATH` (optional)
-   - `RUNWAY_TASK_PATH` (optional)
-5. Deploy. Vercel will assign a `*.vercel.app` subdomain.
-6. Add the deployed URL to Supabase Auth > URL Configuration > Site URL and Redirect URLs.
-7. Redeploy after changing environment variables.
+## Xendit setup
+1. Add `XENDIT_SECRET_KEY` and `XENDIT_CALLBACK_TOKEN` to Vercel Production and Preview environments.
+2. Set `NEXT_PUBLIC_APP_URL` to the canonical HTTPS app URL.
+3. Configure the Xendit invoice callback URL as `https://YOUR-DOMAIN/api/webhooks/xendit`.
+4. Confirm a test payment is marked paid by the verified callback before enabling live payments.
+5. Never grant Pro or credits based only on the browser redirect; fulfillment must come from the verified webhook.
 
-## 6. Test
-- Create an account and sign in.
-- Confirm `profiles` row exists.
-- Configure a valid Runway API key and compatible model/endpoint.
-- Submit a prompt.
-- Confirm a `generations` row and task ID appear.
-- Click Check status to poll the provider.
-- Inspect Vercel Function Logs and Supabase logs if anything fails.
+## Deploy
+The repository is linked to Vercel. Changes pushed to the feature branch create a preview deployment; merge to the production branch only after build and payment tests pass.
 
-## Production hardening before taking payments
-- Implement atomic credit reservation/refund with a Postgres RPC; never trust a client-side credit count.
-- Verify webhook signatures and process provider callbacks idempotently.
-- Do not expose provider output URLs publicly if the provider returns temporary URLs; copy finished media into a private Supabase Storage bucket or S3-compatible storage using a server-side worker.
-- Add rate limiting, abuse prevention, content moderation, quotas, retries and request idempotency.
-- Restrict user updates to safe columns using RPCs or server routes; current update RLS policy is intentionally a starter and needs tightening.
-- Build admin authorization checks on the server (role from profiles) before exposing admin endpoints.
-- Add payment provider integration (e.g. Stripe or a locally supported payment gateway) only after choosing country, currency and business entity.
-- Review Runway terms, model access, pricing and commercial-use rights for your account.
-- Configure backups, monitoring, error reporting and privacy/retention policy.
-
-## Project layout
-```text
-app/
-  api/video/generate/route.ts
-  api/video/[taskId]/route.ts
-  globals.css
-  layout.tsx
-  page.tsx
-components/
-  auth-panel.tsx
-  studio.tsx
-lib/
-  runway.ts
-  supabase/client.ts
-  supabase/server.ts
-supabase/schema.sql
-```
+## Production hardening still required
+- Image upload and image-to-video provider adapter
+- Character/reference asset storage and consistency controls
+- Storyboard and multi-scene generation pipeline
+- Durable job queue, retries, cancellation and webhook/polling reconciliation
+- Permanent video storage and signed download URLs
+- Admin dashboard and support tooling
+- Rate limiting, moderation, quotas and idempotency
+- SMTP deliverability, password security and account recovery tests
+- Monitoring, backups, privacy/retention policy and commercial-use review

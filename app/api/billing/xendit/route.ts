@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "https://ai.videostudio.com";
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
 
   const referenceId = `AVS-PRO-${crypto.randomUUID()}`;
   const { data: order, error: insertError } = await supabase
