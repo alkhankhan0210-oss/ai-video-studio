@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { createTextToVideoTask, RunwayError } from "@/lib/runway";
 import { VIDEO_DURATIONS, VIDEO_DURATIONS_BY_MODEL, VIDEO_MODELS, VIDEO_RATIOS } from "@/lib/video-options";
@@ -49,9 +50,27 @@ export async function POST(request: Request) {
 
   if (insertError || !row) {
     console.error("[generate] insert failed", insertError);
+    return NextResponse.json({ error: "Gagal menyimpan permintaan video. Silakan coba lagi." }, { status: 500 });
+  }
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    await supabase.from("generations").delete().eq("id", row.id).eq("user_id", user.id);
+    console.error("[generate] admin client unavailable", error);
+    return NextResponse.json({ error: "Layanan kredit belum dikonfigurasi oleh admin." }, { status: 503 });
+  }
+
+  const { data: consumed, error: creditError } = await admin.rpc("consume_video_credit", {
+    p_reference_id: row.id,
+    p_user_id: user.id,
+  });
+  if (creditError || consumed !== true) {
+    await supabase.from("generations").delete().eq("id", row.id).eq("user_id", user.id);
     return NextResponse.json(
-      { error: "Gagal menyimpan permintaan. Pastikan tabel generations memiliki kolom user_id, prompt, model, aspect_ratio, duration_seconds, status." },
-      { status: 500 }
+      { error: "Token gratis Anda habis. Upgrade ke Pro untuk memperoleh 50 token tambahan." },
+      { status: 402 }
     );
   }
 
@@ -68,6 +87,11 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
     await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
+    const { data: refunded, error: refundError } = await admin.rpc("refund_video_credit", {
+      p_reference_id: row.id,
+      p_user_id: user.id,
+    });
+    if (refundError || refunded !== true) console.error("[generate] credit refund failed", refundError);
     return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
   }
 }

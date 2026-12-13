@@ -63,8 +63,10 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
       const supabase = createClient();
       if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) setError(friendlyError(error.message));
-        else router.replace("/");
+        if (error) {
+          setError(friendlyError(error.message));
+          if (error.message.toLowerCase().includes("not confirmed")) setCanResend(true);
+        } else router.replace("/");
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -73,9 +75,12 @@ export function AuthPanel({ initialError = null }: { initialError?: string | nul
         });
         if (error) setError(friendlyError(error.message));
         else if (data.session) router.replace("/");
-        else {
+        else if (data.user && data.user.identities?.length === 0) {
           setCanResend(true);
-          setNotice("Permintaan pendaftaran diterima. Jika email belum masuk, gunakan tombol Kirim Ulang Email Konfirmasi. Periksa juga folder Spam.");
+          setNotice("Email ini sudah pernah didaftarkan tetapi belum dapat masuk. Tidak perlu membuat akun baru. Tekan Kirim Ulang Email Konfirmasi di bawah.");
+        } else {
+          setCanResend(true);
+          setNotice("Pendaftaran diterima. Email konfirmasi akan dikirim jika layanan email Supabase aktif. Periksa Inbox, Spam, dan Promotions; jika belum masuk, tekan Kirim Ulang Email Konfirmasi.");
         }
       }
     } catch {
