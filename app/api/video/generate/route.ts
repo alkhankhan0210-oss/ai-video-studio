@@ -50,14 +50,21 @@ export async function POST(request: Request) {
 
   if (insertError || !row) {
     console.error("[generate] insert failed", insertError);
-    return NextResponse.json(
-      { error: "Gagal menyimpan permintaan video. Silakan coba lagi." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Gagal menyimpan permintaan video. Silakan coba lagi." }, { status: 500 });
   }
 
-  const { data: consumed, error: creditError } = await supabase.rpc("consume_video_credit", {
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    await supabase.from("generations").delete().eq("id", row.id).eq("user_id", user.id);
+    console.error("[generate] admin client unavailable", error);
+    return NextResponse.json({ error: "Layanan kredit belum dikonfigurasi oleh admin." }, { status: 503 });
+  }
+
+  const { data: consumed, error: creditError } = await admin.rpc("consume_video_credit", {
     p_reference_id: row.id,
+    p_user_id: user.id,
   });
   if (creditError || consumed !== true) {
     await supabase.from("generations").delete().eq("id", row.id).eq("user_id", user.id);
@@ -80,17 +87,11 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
     await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
-
-    // Refunds run with the service role and the database verifies that this
-    // user's generation is FAILED. Authenticated clients cannot call refunds.
-    const admin = createAdminClient();
     const { data: refunded, error: refundError } = await admin.rpc("refund_video_credit", {
       p_reference_id: row.id,
       p_user_id: user.id,
     });
-    if (refundError || refunded !== true) {
-      console.error("[generate] credit refund failed", refundError);
-    }
+    if (refundError || refunded !== true) console.error("[generate] credit refund failed", refundError);
     return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
   }
 }
