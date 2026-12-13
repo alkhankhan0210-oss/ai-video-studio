@@ -16,8 +16,16 @@ export class RunwayError extends Error {
 }
 
 function config() {
+  // Fail closed: never call a metered provider unless the owner explicitly opts in.
+  if (process.env.ENABLE_PAID_VIDEO_PROVIDER !== "true") {
+    throw new RunwayError(
+      "Mode gratis aktif. Provider video berbayar dinonaktifkan agar tidak ada pemakaian API berbayar.",
+      503
+    );
+  }
+
   const apiKey = process.env.RUNWAY_API_KEY;
-  if (!apiKey) throw new RunwayError("RUNWAY_API_KEY is not configured on the server.", 500);
+  if (!apiKey) throw new RunwayError("RUNWAY_API_KEY is not configured on the server.", 503);
   return {
     apiKey,
     baseUrl: process.env.RUNWAY_API_BASE_URL ?? "https://api.dev.runwayml.com",
