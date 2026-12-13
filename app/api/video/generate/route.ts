@@ -32,8 +32,15 @@ export async function POST(request: Request) {
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Pengaturan video tidak valid." }, { status: 400 });
-  const { prompt, model, ratio, duration } = parsed.data;
 
+  // Do not create billable provider tasks in free-only mode.
+  if (process.env.ENABLE_PAID_VIDEO_PROVIDER !== "true") {
+    return NextResponse.json({
+      error: "Mode gratis aktif. Pembuatan video cloud berbayar dinonaktifkan untuk mencegah tagihan. Fitur generasi akan tersedia setelah backend model open-source lokal disiapkan."
+    }, { status: 503 });
+  }
+
+  const { prompt, model, ratio, duration } = parsed.data;
   const { data: row, error: insertError } = await supabase
     .from("generations")
     .insert({
@@ -68,6 +75,6 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof RunwayError ? err.message : (err instanceof Error ? err.message : "Permintaan ke penyedia video gagal.");
     await supabase.from("generations").update({ status: "FAILED", error: message }).eq("id", row.id).eq("user_id", user.id);
-    return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? 502 : 500 });
+    return NextResponse.json({ error: message }, { status: err instanceof RunwayError ? err.status : 500 });
   }
 }

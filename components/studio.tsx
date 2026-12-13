@@ -53,6 +53,7 @@ export function Studio({ email, generations, schemaMissing }: Props) {
         <div className="brand">
           <span className={`tally${rendering ? " live" : ""}`} aria-hidden="true" />
           AI Video Studio
+          <span className="notice">FREE MODE</span>
           {rendering && <span className="sr-only">Rendering in progress</span>}
         </div>
         <div className="user">
@@ -72,6 +73,9 @@ export function Studio({ email, generations, schemaMissing }: Props) {
               The generations table is not available. Run supabase/schema.sql in your Supabase project.
             </p>
           )}
+          <p className="notice" role="status">
+            Mode gratis tanpa tagihan API aktif. Generator video cloud berbayar dinonaktifkan. Pembuatan video otomatis baru dapat diaktifkan setelah model open-source dijalankan pada server atau komputer GPU sendiri.
+          </p>
           <form className="frame" onSubmit={onSubmit}>
             <label className="field">
               <span className="label">Prompt</span>
@@ -125,10 +129,10 @@ export function Studio({ email, generations, schemaMissing }: Props) {
             </div>
 
             <div className="submit-row">
-              <p className="notice">Model availability depends on your Runway account.</p>
-              <button className="btn btn-primary" type="submit" disabled={pending || schemaMissing}>
+              <p className="notice">Model generation is currently paused to prevent paid API usage.</p>
+              <button className="btn btn-primary" type="submit" disabled>
                 <Clapperboard size={16} aria-hidden="true" />
-                {pending ? "Sending..." : "Action"}
+                Gratis mode aktif
               </button>
             </div>
             {error && <p className="error" role="alert">{error}</p>}
